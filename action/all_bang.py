@@ -4,7 +4,7 @@ from collections.abc import Coroutine
 
 from aiohttp import ClientSession, TCPConnector
 
-import src.bang as bang
+import src.bestdori as bestdori
 
 NET_CONNECT_LIMIT = 20
 
@@ -18,7 +18,7 @@ LANGS: tuple[tuple[str, str], ...] = (
 TaskList_type = list[Coroutine[Any, Any, Any]]
 
 
-def add_all_tasks(tasks: TaskList_type, getters: bang.Getters_type) -> None:
+def add_all_tasks(tasks: TaskList_type, getters: bestdori.Getters_type) -> None:
     for lang, mark_lang in LANGS:
         tasks.append(getters['main_getter'].get(None, lang, mark_lang))
         tasks.append(getters['band_getter'].get(None, None, lang, mark_lang))
@@ -35,12 +35,12 @@ async def main() -> None:
 
     args = {'online': False, 'missing_download': True}
 
-    getters = bang.Run.create_getters(save_dir='..', args=args)
+    getters = bestdori.Run.create_getters(save_dir='..', args=args)
 
     async with ClientSession(
         trust_env=True, connector=TCPConnector(limit=NET_CONNECT_LIMIT)
     ) as session:
-        await bang.Run.init_getters(getters, session)
+        await bestdori.Run.init_getters(getters, session)
 
         tasks: TaskList_type = []
         add_all_tasks(tasks, getters)

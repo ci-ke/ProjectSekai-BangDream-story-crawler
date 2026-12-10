@@ -3,7 +3,7 @@ from typing import Any
 
 from aiohttp import ClientSession, TCPConnector
 
-import src.bang as bang
+import src.bestdori as bestdori
 
 from .all_bang import (
     TaskList_type,
@@ -23,12 +23,12 @@ async def main() -> None:
         'force_master_online': True,
     }
 
-    getters = bang.Run.create_getters(assets_save_dir='..', args=args)
+    getters = bestdori.Run.create_getters(assets_save_dir='..', args=args)
 
     async with ClientSession(
         trust_env=True, connector=TCPConnector(limit=NET_CONNECT_LIMIT)
     ) as session:
-        await bang.Run.init_getters(getters, session)
+        await bestdori.Run.init_getters(getters, session)
 
         tasks: TaskList_type = []
         add_all_tasks(tasks, getters)

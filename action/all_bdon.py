@@ -4,7 +4,7 @@ from collections.abc import Coroutine
 
 from aiohttp import ClientSession, TCPConnector
 
-import src.bdon as bdon
+import src.ournotes as ournotes
 
 NET_CONNECT_LIMIT = 20
 
@@ -23,7 +23,7 @@ TaskList_type = list[Coroutine[Any, Any, Any]]
 
 def add_all_tasks(
     tasks: TaskList_type,
-    getters: bdon.Getters_type,
+    getters: ournotes.Getters_type,
     langs: tuple[tuple[str, str], ...],
 ) -> None:
     # 剧本表按数据面取自对应服务器的发布段
@@ -43,14 +43,14 @@ async def main() -> None:
 
     args = {'online': False, 'missing_download': True}
 
-    getters = bdon.Run.create_getters(
+    getters = ournotes.Run.create_getters(
         save_dir='..', args=args, side='en', lang_dir={'en-jp': 'jp'}
     )
 
     async with ClientSession(
         trust_env=True, connector=TCPConnector(limit=NET_CONNECT_LIMIT)
     ) as session:
-        await bdon.Run.init_getters(getters, session)
+        await ournotes.Run.init_getters(getters, session)
 
         tasks: TaskList_type = []
         add_all_tasks(tasks, getters, CI_LANGS)

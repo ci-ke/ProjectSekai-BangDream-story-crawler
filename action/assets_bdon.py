@@ -3,7 +3,7 @@ from typing import Any
 
 from aiohttp import ClientSession, TCPConnector
 
-import src.bdon as bdon
+import src.ournotes as ournotes
 
 from .all_bdon import (
     CI_LANGS,
@@ -24,14 +24,14 @@ async def main() -> None:
         'force_master_online': True,
     }
 
-    getters = bdon.Run.create_getters(
+    getters = ournotes.Run.create_getters(
         assets_save_dir='..', args=args, side='en', lang_dir={'en-jp': 'jp'}
     )
 
     async with ClientSession(
         trust_env=True, connector=TCPConnector(limit=NET_CONNECT_LIMIT)
     ) as session:
-        await bdon.Run.init_getters(getters, session)
+        await ournotes.Run.init_getters(getters, session)
 
         tasks: TaskList_type = []
         add_all_tasks(tasks, getters, CI_LANGS)
