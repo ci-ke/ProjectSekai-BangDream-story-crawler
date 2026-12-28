@@ -48,16 +48,15 @@ class Constant:
         'en-jp': 'japanese',
     }
 
-    # 输出语言 → 旧 assets.bdon.moe 的语言段（站点语言码 ja/en/zh-Hant/zh-Hans/ko）。
-    # en-jp 为国际服 dump 的日语列，资源同 jp，走 ja。仅用于旧外链兜底；
-    # 正常外链由 story-pool 的 media map 解析。
-    asset_lang = {
-        'jp': 'ja',
-        'en-jp': 'ja',
-        'en': 'en',
-        'tw': 'zh-Hant',
-        'cn': 'zh-Hans',
-        'kr': 'ko',
+    # 输出语言 → bdon.moe 剧情页的 locale 路径前缀（zh-CN 为默认根路径）。
+    # 用于没有独立 loose 文件（被打进 MNPK pack）的插图/视频链接兜底。
+    story_page_locale = {
+        'jp': '/ja',
+        'en-jp': '/ja',
+        'en': '/en',
+        'tw': '/zh-tw',
+        'cn': '',
+        'kr': '/ko',
     }
 
     band_id_name = {
@@ -299,18 +298,21 @@ class Story_reader(Bdon_fetcher):
             force_master_online,
         )
 
-        self.side = side
-        self.debug_parse = debug_parse
-        self.cg_add_link = cg_add_link
-
         # 输出里的插图/视频外链：新资源站的 current 不再发布 Adv/Still、Cri/Video
         # （均 404），媒体改由 story-pool 的 media map 把逻辑资源名映射到不可变
         # assets/<sha256>.<ext>，按区取 media-maps/{tw|jp}/{advId}.json。
         # 国际服面（含 en-jp 的 story_jp）走 tw 区，日服面走 jp 区。
-        # 以下旧 assets.bdon.moe URL 仅作 media map 缺失/未命中时的兜底。
-        asset_base = 'https://assets.bdon.moe' + ('' if side == 'en' else '/jp')
-        self.cg_link = asset_base + '/{lang}/Adv/Still/{dir}/{name}/data/{name}/{name}.webp'
-        self.video_link = asset_base + '/{lang}/Cri/Video/{path}/{name}.mp4'
+        # 被打进 MNPK pack 的小资源（loose 文件已清理、直接 URL 会 404）前端也不直链，
+        # 而是在浏览器里下载 pack 后切片渲染；这类链接及 media map 缺失/未命中时，
+        # 回退到 Moenotes 剧情页（由站点前端自己从 pack 渲染插图），不再使用旧域名。
+        self.side = side
+        self.debug_parse = debug_parse
+        self.cg_add_link = cg_add_link
+
+    def story_page_link(self, adv_id: int, lang: str) -> str:
+        return (
+            f'https://bdon.moe{Constant.story_page_locale[lang]}/story/{adv_id}'
+        )
 
     def media_map_region(self) -> str:
         """本数据面在 story-pool meta/media-maps 下的区名：国际服共享 tw 区。"""
@@ -349,6 +351,24 @@ class Story_reader(Bdon_fetcher):
         return None
 
     @staticmethod
+    def _pool_packed_assets(media_map: dict[str, Any] | None) -> set[str]:
+        """被打进 MNPK pack 的资产（其 loose 文件已被清理，直接 URL 会 404）。"""
+        if not isinstance(media_map, dict):
+            return set()
+        packs = media_map.get('packs')
+        items = packs.get('items') if isinstance(packs, dict) else None
+        if not isinstance(items, list):
+            return set()
+        packed: set[str] = set()
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            provides = item.get('provides')
+            if isinstance(provides, list):
+                packed.update(p for p in provides if isinstance(p, str))
+        return packed
+
+    @staticmethod
     def _pool_media_files(
         media_map: dict[str, Any] | None,
     ) -> dict[str, Any]:
@@ -362,6 +382,7 @@ class Story_reader(Bdon_fetcher):
     ) -> str | None:
         """过场大图 basename → pool 的 textures/<name>[-hash].(png|webp) 对应资源。"""
         files = self._pool_media_files(media_map)
+        packed = self._pool_packed_assets(media_map)
         keys = [
             f'textures/{name}.png',
             f'textures/{name}.webp',
@@ -375,8 +396,9 @@ class Story_reader(Bdon_fetcher):
         for key in keys:
             desc = files.get(key)
             if isinstance(desc, dict):
-                url = self._pool_asset_url(desc.get('asset'))
-                if url:
+                asset = desc.get('asset')
+                url = self._pool_asset_url(asset)
+                if url and isinstance(asset, str) and asset not in packed:
                     return url
         return None
 
@@ -385,6 +407,7 @@ class Story_reader(Bdon_fetcher):
     ) -> str | None:
         """视频 assetName → pool 的 videos/<path>|videos/<name> 对应 webm/mp4 资源。"""
         files = self._pool_media_files(media_map)
+        packed = self._pool_packed_assets(media_map)
         clean = path.strip('/')
         for key in (
             f'videos/{clean}.webm',
@@ -394,8 +417,9 @@ class Story_reader(Bdon_fetcher):
         ):
             desc = files.get(key)
             if isinstance(desc, dict):
-                url = self._pool_asset_url(desc.get('asset'))
-                if url:
+                asset = desc.get('asset')
+                url = self._pool_asset_url(asset)
+                if url and isinstance(asset, str) and asset not in packed:
                     return url
         return None
 
@@ -641,6 +665,7 @@ class Story_reader(Bdon_fetcher):
         video_json: dict[str, Any] | str,
         lang: str,
         mark_lang: str,
+        adv_id: int,
         media_map: dict[str, Any] | None = None,
     ) -> str:
         if isinstance(episode_json, str):
@@ -722,11 +747,7 @@ class Story_reader(Bdon_fetcher):
                         self.resolve_pool_video(
                             media_map, path, path.rsplit('/', 1)[-1]
                         )
-                        or self.video_link.format(
-                            lang=Constant.asset_lang[lang],
-                            path=path,
-                            name=path.rsplit('/', 1)[-1],
-                        )
+                        or self.story_page_link(adv_id, lang)
                     )
                     body += (
                         prefix
@@ -921,21 +942,14 @@ class Story_reader(Bdon_fetcher):
                     shown_still = asset
                     if asset != last_still:
                         last_still = asset
-                        dir_name, still_name = (
-                            asset.split('/')[0],
-                            asset.rsplit('/', 1)[-1],
-                        )
+                        still_name = asset.rsplit('/', 1)[-1]
                         if telop_pending:
                             body += '\n'
                             telop_pending = False
                         if self.cg_add_link:  # 仿 pjsk：链接替换资源名
                             cg_text = (
                                 self.resolve_pool_still(media_map, still_name)
-                                or self.cg_link.format(
-                                    lang=Constant.asset_lang[lang],
-                                    dir=dir_name,
-                                    name=still_name,
-                                )
+                                or self.story_page_link(adv_id, lang)
                             )
                         else:
                             cg_text = still_name
@@ -1113,7 +1127,8 @@ class Bdon_getter(Bdon_fetcher, util.Base_getter):
                     f.write(util.newlines_to_spaces(synopsis) + '\n\n')
                 f.write(
                     self.reader.read_script(
-                        episode_json, text_json, video_json, lang, mark_lang, media_map
+                        episode_json, text_json, video_json, lang, mark_lang,
+                        adv_id, media_map,
                     )
                     + '\n'
                 )
@@ -1431,7 +1446,8 @@ class Home_talk_getter(Bdon_getter):
                 script = reader.advs[adv_id]['advEpisodeAsset']
                 head = f'{i} {adv_id}:{script} {title}'.strip()
                 text = reader.read_script(
-                    episode_json, text_json, video_json, lang, mark_lang, media_map
+                    episode_json, text_json, video_json, lang, mark_lang,
+                    adv_id, media_map,
                 )
                 parts.append(f'{head}\n\n{text}\n')
 

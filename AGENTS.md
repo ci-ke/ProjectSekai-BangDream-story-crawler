@@ -104,8 +104,9 @@ offline 模式（online=False）下缺文件且 missing_download=True 会自动�
   （`Run.create_getters(side=..., lang_dir=...)`）与独立缓存桶（bdon-{en,jp}-master /
   bdon-{en,jp}-assets）。剧本表与媒体资源统一在 storage-next.bdon.moe/moenotes-assets/
   下：剧本表取 `current/`，输出里的插图/视频外链经 `pool/story-pool/meta/media-maps/{tw|jp}/{advId}.json`
-  映射到 `pool/story-pool/assets/<sha256>.<ext>`（缓存桶 `moenotes-pool`）；旧 assets.bdon.moe
-  仅作 media map 缺失时的兜底。CI 的 story_jp 由国际服面的合成语言 `en-jp` 产出，经
+  映射到 `pool/story-pool/assets/<sha256>.<ext>`（缓存桶 `moenotes-pool`）；被打进 MNPK pack
+  的资产（loose 文件已清理，前端在浏览器内下载 pack 切片渲染）及 media map 缺失/未命中时
+  回退到 Moenotes 剧情页 `/story/{advId}`，不再使用旧 assets.bdon.moe 链接。CI 的 story_jp 由国际服面的合成语言 `en-jp` 产出，经
   `lang_dir={'en-jp': 'jp'}` 接管存储目录写 story_jp；日服面不参与 action。
   `get(master_id, langs=...)` 的 langs 缺省取所在面的 `SIDE_LANGS`；action 的 `CI_LANGS`
   不产出 kr。语言缺失时的回落与标注机制见 `Fallback`。
