@@ -99,10 +99,13 @@ offline 模式（online=False）下缺文件且 missing_download=True 会自动�
   `master_lang`/`asset_lang` 映射从各源站取。
 - **bang**：`{lang}` 在每次 `get(id, lang, mark_lang)` 时 format，一个实例服务所有语言；
   文本取多语言数组的下标（`Constant.lang_index`）。`mark_lang`（'cn'/'en'）决定 `Mark_multi_lang` 标注风格。
-- **bdon**：按**数据面**组织（`SIDES`/`SIDE_LANGS`）——国际服面 `en`（/master + en 段剧本表，
-  全语言）与日服面 `jp`（/jp/master + ja 段剧本表）。两面各自一套 reader+getter
+- **bdon**：按**数据面**组织（`SIDES`/`SIDE_LANGS`）——国际服面 `en`（/master + en/en 段剧本表，
+  全语言）与日服面 `jp`（/jp/master + jp/ja 段剧本表）。两面各自一套 reader+getter
   （`Run.create_getters(side=..., lang_dir=...)`）与独立缓存桶（bdon-{en,jp}-master /
-  bdon-{en,jp}-assets）。CI 的 story_jp 由国际服面的合成语言 `en-jp` 产出，经
+  bdon-{en,jp}-assets）。剧本表与媒体资源统一在 storage-next.bdon.moe/moenotes-assets/
+  下：剧本表取 `current/`，输出里的插图/视频外链经 `pool/story-pool/meta/media-maps/{tw|jp}/{advId}.json`
+  映射到 `pool/story-pool/assets/<sha256>.<ext>`（缓存桶 `moenotes-pool`）；旧 assets.bdon.moe
+  仅作 media map 缺失时的兜底。CI 的 story_jp 由国际服面的合成语言 `en-jp` 产出，经
   `lang_dir={'en-jp': 'jp'}` 接管存储目录写 story_jp；日服面不参与 action。
   `get(master_id, langs=...)` 的 langs 缺省取所在面的 `SIDE_LANGS`；action 的 `CI_LANGS`
   不产出 kr。语言缺失时的回落与标注机制见 `Fallback`。
@@ -156,7 +159,8 @@ commit & push 输出仓库。
 
 - Windows + Git Bash；Python 全部由 uv 管理，一律 `uv run ...`，禁止 --break-system-packages。
 - 网络需走系统代理：aiohttp 会话要 `trust_env=True`（所有正式入口都已带）。不带时访问
-  sekai-world.github.io（pjsk master 源）会失败并记入 assets_error.log；bestdori.com / bdon.moe 可直连。
+  sekai-world.github.io（pjsk master 源）会失败并记入 assets_error.log；bestdori.com / bdon.moe 系
+  （metadata / storage-next）可直连。
 - 本地 assets/ 缓存（仓库根目录下）长期只有 bang/bdon 数据；pjsk 首次跑会大量在线补抓。
 - 临时调试脚本不要留在 test/ 里（该目录虽被 gitignore，但会干扰下次阅读）。
 

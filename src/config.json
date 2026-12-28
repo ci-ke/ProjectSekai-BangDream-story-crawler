@@ -41,17 +41,20 @@
         "bdon.moe": {
             "master": "https://metadata.bdon.moe/master/{table}.json",
             "master_jp": "https://metadata.bdon.moe/jp/master/{table}.json",
-            "episode_asset": "https://assets.bdon.moe/en/Adv/Episode/{script}/{script}-Episode/{script}-Episode.json",
-            "text_asset": "https://assets.bdon.moe/en/Adv/Episode/{script}/{script}-Text/{script}-Text.json",
-            "video_asset": "https://assets.bdon.moe/en/Adv/Episode/{script}/{script}-Video/{script}-Video.json",
-            "episode_asset_jp": "https://assets.bdon.moe/jp/ja/Adv/Episode/{script}/{script}-Episode/{script}-Episode.json",
-            "text_asset_jp": "https://assets.bdon.moe/jp/ja/Adv/Episode/{script}/{script}-Text/{script}-Text.json",
-            "video_asset_jp": "https://assets.bdon.moe/jp/ja/Adv/Episode/{script}/{script}-Video/{script}-Video.json",
+            "episode_asset": "https://storage-next.bdon.moe/moenotes-assets/current/en/en/Adv/Episode/{script}/{script}-Episode/{script}-Episode.json",
+            "text_asset": "https://storage-next.bdon.moe/moenotes-assets/current/en/en/Adv/Episode/{script}/{script}-Text/{script}-Text.json",
+            "video_asset": "https://storage-next.bdon.moe/moenotes-assets/current/en/en/Adv/Episode/{script}/{script}-Video/{script}-Video.json",
+            "episode_asset_jp": "https://storage-next.bdon.moe/moenotes-assets/current/jp/ja/Adv/Episode/{script}/{script}-Episode/{script}-Episode.json",
+            "text_asset_jp": "https://storage-next.bdon.moe/moenotes-assets/current/jp/ja/Adv/Episode/{script}/{script}-Text/{script}-Text.json",
+            "video_asset_jp": "https://storage-next.bdon.moe/moenotes-assets/current/jp/ja/Adv/Episode/{script}/{script}-Video/{script}-Video.json",
+            "pool_base": "https://storage-next.bdon.moe/moenotes-assets/pool/story-pool/",
+            "pool_media_map": "https://storage-next.bdon.moe/moenotes-assets/pool/story-pool/meta/media-maps/{region}/{adv_id}.json",
             "save_roots": {
                 "https://metadata.bdon.moe/master/": "bdon-en-master",
                 "https://metadata.bdon.moe/jp/master/": "bdon-jp-master",
-                "https://assets.bdon.moe/en/": "bdon-en-assets",
-                "https://assets.bdon.moe/jp/ja/": "bdon-jp-assets"
+                "https://storage-next.bdon.moe/moenotes-assets/current/en/en/": "bdon-en-assets",
+                "https://storage-next.bdon.moe/moenotes-assets/current/jp/ja/": "bdon-jp-assets",
+                "https://storage-next.bdon.moe/moenotes-assets/pool/story-pool/meta/media-maps/": "moenotes-pool"
             }
         }
     },
