@@ -4,9 +4,9 @@
 
 `uv run -m src.pjsk`
 
-`uv run -m src.bang`
+`uv run -m src.bestdori`
 
-`uv run -m src.bdon`
+`uv run -m src.moenotes`
 
 ## Related repositories
 
