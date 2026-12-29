@@ -324,6 +324,9 @@ class Story_reader(Bdon_fetcher):
         for row in normalize_rows(episode_json):
             if row.get('command') == AdvCommand.ShowStill and row.get('targetAssetName'):
                 return True
+            # 视频以 episode 行里的 videoID 为准：assets 模式下 Video 表可能 skip_read
+            if row.get('videoID'):
+                return True
         return any(row.get('assetName') for row in normalize_rows(video_json))
 
     async def fetch_media_map(self, adv_id: int) -> dict[str, Any] | None:
@@ -1082,8 +1085,9 @@ class Bdon_getter(Bdon_fetcher, util.Base_getter):
         episode_json, text_json, video_json = await self.fetch_script(script)
 
         if not self.parse:
-            # assets 模式也预取外链解析所需的 pool media map（仅引用图片/视频的脚本）
-            if not util.judge_need_skip(episode_json, text_json, video_json):
+            # assets 模式也预取外链解析所需的 pool media map（仅引用图片/视频的脚本）；
+            # episode_json 始终真实读取，text/video 表在此模式下可能 skip_read 不参与判定
+            if not util.judge_need_skip(episode_json):
                 await self.reader.media_map_if_needed(
                     adv_id, episode_json, video_json
                 )
@@ -1415,7 +1419,8 @@ class Home_talk_getter(Bdon_getter):
         )
 
         if not self.parse:
-            if not util.judge_need_skip(*(result for fetch in fetched for result in fetch)):
+            # 同 write_script：只检查 episode，text/video 表可能 skip_read
+            if not util.judge_need_skip(*(fetch[0] for fetch in fetched)):
                 await asyncio.gather(
                     *[
                         reader.media_map_if_needed(adv_id, episode_json, video_json)
