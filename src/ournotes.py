@@ -1082,6 +1082,11 @@ class Bdon_getter(Bdon_fetcher, util.Base_getter):
         episode_json, text_json, video_json = await self.fetch_script(script)
 
         if not self.parse:
+            # assets 模式也预取外链解析所需的 pool media map（仅引用图片/视频的脚本）
+            if not util.judge_need_skip(episode_json, text_json, video_json):
+                await self.reader.media_map_if_needed(
+                    adv_id, episode_json, video_json
+                )
             logging.info(f'fetch bdon script {script} done (assets only).')
             return
 
@@ -1410,6 +1415,13 @@ class Home_talk_getter(Bdon_getter):
         )
 
         if not self.parse:
+            if not util.judge_need_skip(*(result for fetch in fetched for result in fetch)):
+                await asyncio.gather(
+                    *[
+                        reader.media_map_if_needed(adv_id, episode_json, video_json)
+                        for (adv_id, _), (episode_json, _, video_json) in zip(segments, fetched)
+                    ]
+                )
             logging.info(f'fetch bdon home spot {spot_id} done (assets only).')
             return
 
